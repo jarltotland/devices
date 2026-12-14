@@ -690,6 +690,26 @@ describe('BleZwiftPlaySensor', () => {
 
             expect(onKey).toHaveBeenCalledWith(expect.objectContaining({key: expected}))
         })
+
+        test.each([
+            ['4a090a41db', 0x1000, 'up', 'r-shift-up'],  // right "+"
+            ['4a090b41db', 0x0100, 'down', 'l-shift-up'], // left "-"
+            ['4a090a41db', 0x0002, 'up', 'up'],           // d-pad
+            ['4a0907',     0x1000, 'r-shift-up', 'r-shift-up'],
+        ])('%s: button bit %s (%s) reports the button name %s as rawKey', (data, bit, key, rawKey) => {
+            const sensor = createSensor(data)
+            sensor.logEvent = jest.fn()
+            const onKey = jest.fn()
+            sensor.on('key-pressed', onKey)
+
+            const released = 0xFFFF // bit set = button released
+            const keyPad = (buttonMap:number) => Buffer.concat([Buffer.from([0x23]), Buffer.from(RideKeyPadStatus.toBinary({buttonMap, analogButtons:[]}))])
+            sensor.onMeasurement(keyPad(released & ~bit))
+            sensor.onMeasurement(keyPad(released))
+
+            expect(onKey).toHaveBeenCalledWith(expect.objectContaining({key, rawKey}))
+            expect(sensor.logEvent).toHaveBeenCalledWith(expect.objectContaining({message:'key pressed', key, rawKey}))
+        })
     })
 
     describe('Zwift Ride - incomplete and invalid keypad messages', () => {

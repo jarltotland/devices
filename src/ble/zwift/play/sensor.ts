@@ -828,10 +828,12 @@ export class BleZwiftPlaySensor extends TBleSensor {
         // Detect releases
         this.rideKeyPadStates.forEach((state, bit) => {
             if (!currentPresses.has(bit) && state.pressed) {
-                const keyName = this.getKeyName(buttonNames.get(bit))
+                // rawKey: the name of the button, before getKeyName() renames it (a Click v2 "+" is key 'up', rawKey 'r-shift-up')
+                const rawKey = buttonNames.get(bit)
+                const keyName = this.getKeyName(rawKey)
                 const duration = Date.now() - state.timestamp
-                this.logEvent({message:'key pressed',key: keyName, name,address, duration, deviceType:this.deviceType})
-                this.emit('key-pressed', {key: keyName, duration, deviceType: this.deviceType})
+                this.logEvent({message:'key pressed',key: keyName, rawKey, name,address, duration, deviceType:this.deviceType})
+                this.emit('key-pressed', {key: keyName, rawKey, duration, deviceType: this.deviceType})
                 this.rideKeyPadStates.set(bit, {pressed: false, timestamp: Date.now()})
             }
         })
